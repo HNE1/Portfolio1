@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>我的投资组合</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500&display=swap');
+  :root {
+    --bg:#0e0f11;--bg2:#16181c;--bg3:#1e2127;
+    --border:rgba(255,255,255,0.07);--border2:rgba(255,255,255,0.13);
+    --text:#f0f0ee;--muted:#6b7280;
+    --green:#34d399;--green-dim:rgba(52,211,153,0.12);
+    --amber:#fbbf24;--amber-dim:rgba(251,191,36,0.12);
+    --red:#f87171;--red-dim:rgba(248,113,113,0.1);
+    --blue:#60a5fa;--blue-dim:rgba(96,165,250,0.1);
+    --purple:#a78bfa;--purple-dim:rgba(167,139,250,0.12);
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  body{background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;font-size:15px;min-height:100vh;padding-bottom:90px}
+
+  /* Header */
+  .header{padding:52px 20px 20px;border-bottom:1px solid var(--border)}
+  .header-label{font-size:11px;letter-spacing:.12em;color:var(--muted);text-transform:uppercase;margin-bottom:8px}
+  .header-total{font-family:'DM Mono',monospace;font-size:36px;font-weight:500;letter-spacing:-.02em;color:var(--text);margin-bottom:4px}
+  .header-sub{font-size:13px;color:var(--muted)}
+  .header-sub span{color:var(--green);margin-left:4px}
+
+  /* Summary */
+  .sum-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:16px 20px}
+  .sum-card{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:14px}
+  .sum-label{font-size:11px;color:var(--muted);margin-bottom:6px;letter-spacing:.04em}
+  .sum-value{font-family:'DM Mono',monospace;font-size:17px;font-weight:500}
+  .sum-sub{font-size:11px;color:var(--muted);margin-top:3px}
+  .g{color:var(--green)}.a{color:var(--amber)}.b{color:var(--blue)}.p{color:var(--purple)}.r{color:var(--red)}
+
+  /* Tabs */
+  .tabs{display:flex;padding:0 20px;gap:4px;margin-bottom:16px;overflow-x:auto;scrollbar-width:none}
+  .tabs::-webkit-scrollbar{display:none}
+  .tab{font-size:13px;padding:7px 16px;border-radius:20px;border:1px solid var(--border);background:transparent;color:var(--muted);cursor:pointer;white-space:nowrap;font-family:'DM Sans',sans-serif;transition:all .15s}
+  .tab.active{background:var(--bg3);color:var(--text);border-color:var(--border2)}
+
+  /* Sections */
+  .sec{display:none;padding:0 20px}.sec.visible{display:block}
+  .grp{font-size:11px;letter-spacing:.1em;color:var(--muted);text-transform:uppercase;margin:20px 0 10px}
+  .grp:first-child{margin-top:0}
+
+  /* Asset rows */
+  .asset{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:14px;margin-bottom:8px;display:flex;align-items:center;gap:12px;transition:border-color .15s}
+  .asset.editing{border-color:var(--blue)}
+  .a-icon{width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:500;flex-shrink:0;font-family:'DM Mono',monospace}
+  .ic-b{background:var(--blue-dim);color:var(--blue)}
+  .ic-g{background:var(--green-dim);color:var(--green)}
+  .ic-a{background:var(--amber-dim);color:var(--amber)}
+  .ic-p{background:var(--purple-dim);color:var(--purple)}
+  .a-info{flex:1;min-width:0}
+  .a-name{font-size:14px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .a-desc{font-size:12px;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .badge{font-size:10px;padding:2px 7px;border-radius:6px;font-weight:500;display:inline-block;margin-top:4px}
+  .bw{background:var(--amber-dim);color:var(--amber)}
+  .bg{background:var(--green-dim);color:var(--green)}
+  .bl{background:var(--bg3);color:var(--muted);border:1px solid var(--border)}
+  .bb{background:var(--blue-dim);color:var(--blue)}
+  .a-right{text-align:right;flex-shrink:0}
+  .a-val{font-family:'DM Mono',monospace;font-size:14px;font-weight:500}
+  .a-pct{font-size:11px;color:var(--muted);margin-top:2px}
+
+  /* Edit mode */
+  .edit-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.7);z-index:100;align-items:flex-end}
+  .edit-overlay.open{display:flex}
+  .edit-sheet{background:var(--bg2);border-radius:20px 20px 0 0;padding:24px 20px 40px;width:100%;border-top:1px solid var(--border2)}
+  .edit-title{font-size:16px;font-weight:500;margin-bottom:4px}
+  .edit-sub{font-size:12px;color:var(--muted);margin-bottom:20px}
+  .edit-field{margin-bottom:16px}
+  .edit-label{font-size:12px;color:var(--muted);margin-bottom:6px;letter-spacing:.04em}
+  .edit-input{width:100%;background:var(--bg3);border:1px solid var(--border2);border-radius:10px;padding:12px 14px;font-size:16px;color:var(--text);font-family:'DM Mono',monospace;outline:none}
+  .edit-input:focus{border-color:var(--blue)}
+  .edit-btns{display:flex;gap:10px;margin-top:20px}
+  .btn-save{flex:1;background:var(--green);color:#0e0f11;border:none;border-radius:12px;padding:14px;font-size:15px;font-weight:500;cursor:pointer;font-family:'DM Sans',sans-serif}
+  .btn-cancel{background:var(--bg3);color:var(--muted);border:1px solid var(--border);border-radius:12px;padding:14px 20px;font-size:15px;cursor:pointer;font-family:'DM Sans',sans-serif}
+  .btn-del{background:var(--red-dim);color:var(--red);border:1px solid rgba(248,113,113,0.2);border-radius:12px;padding:14px 18px;font-size:15px;cursor:pointer;font-family:'DM Sans',sans-serif}
+
+  /* Edit FAB */
+  .fab{position:fixed;bottom:90px;right:20px;width:52px;height:52px;background:var(--green);border-radius:50%;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:22px;box-shadow:0 4px 20px rgba(52,211,153,0.3);z-index:50;transition:transform .15s}
+  .fab:active{transform:scale(0.92)}
+  .fab-add{position:fixed;bottom:152px;right:20px;width:44px;height:44px;background:var(--bg2);border:1px solid var(--border2);border-radius:50%;cursor:pointer;display:none;align-items:center;justify-content:center;font-size:18px;z-index:50}
+  .fab-add.show{display:flex}
+
+  /* Bottom nav */
+  .bnav{position:fixed;bottom:0;left:0;right:0;background:rgba(14,15,17,0.95);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid var(--border);display:flex;padding:8px 0 20px}
+  .ni{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;padding:6px 0}
+  .ni-icon{font-size:18px}
+  .ni-label{font-size:10px;color:var(--muted);letter-spacing:.04em}
+  .ni.active .ni-label{color:var(--green)}
+
+  /* Donut */
+  .donut-card{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:20px;margin-bottom:10px}
+  .donut-wrap{display:flex;align-items:center;gap:20px}
+  .legend{flex:1}
+  .leg{display:flex;align-items:center;gap:8px;margin-bottom:12px;font-size:13px}
+  .leg:last-child{margin-bottom:0}
+  .leg-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+  .leg-name{flex:1;color:var(--muted)}
+  .leg-val{font-family:'DM Mono',monospace;font-size:12px;color:var(--text)}
+  .leg-pct{font-family:'DM Mono',monospace;font-size:12px;color:var(--muted);min-width:36px;text-align:right}
+
+  /* Liquidity */
+  .liq{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:14px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center}
+  .liq-l{font-size:13px;font-weight:500}
+  .liq-s{font-size:11px;color:var(--muted);margin-top:2px}
+  .liq-r{text-align:right}
+  .liq-v{font-family:'DM Mono',monospace;font-size:14px}
+  .liq-p{font-size:11px;color:var(--muted);margin-top:2px}
+
+  /* Rebalance */
+  .sl-card{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:16px;margin-bottom:10px}
+  .sl-row{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+  .sl-row:last-of-type{margin-bottom:0}
+  .sl-lbl{font-size:13px;min-width:80px;color:var(--text)}
+  .sl-in{flex:1;accent-color:var(--green)}
+  .sl-v{font-family:'DM Mono',monospace;font-size:13px;min-width:36px;text-align:right}
+  .rebal-res{background:var(--bg3);border-radius:10px;padding:14px;margin-top:14px}
+  .r-row{display:flex;justify-content:space-between;font-size:13px;padding:5px 0;border-bottom:1px solid var(--border)}
+  .r-row:last-child{border-bottom:none}
+  .r-lbl{color:var(--muted)}
+  .r-note{font-size:12px;margin-top:10px;padding-top:10px;border-top:1px solid var(--border);color:var(--muted)}
+
+  /* Insights */
+  .ic{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:16px;margin-bottom:10px}
+  .ic-warn{background:var(--amber-dim);border-color:rgba(251,191,36,0.2)}
+  .ic-good{background:var(--green-dim);border-color:rgba(52,211,153,0.2)}
+  .ic-info{background:var(--blue-dim);border-color:rgba(96,165,250,0.15)}
+  .ic-t{font-size:13px;font-weight:500;margin-bottom:6px}
+  .ic-b{font-size:13px;color:var(--muted);line-height:1.6}
+  .ic-warn .ic-t{color:var(--amber)}.ic-warn .ic-b{color:rgba(251,191,36,0.75)}
+  .ic-good .ic-t{color:var(--green)}.ic-good .ic-b{color:rgba(52,211,153,0.75)}
+  .ic-info .ic-t{color:var(--blue)}.ic-info .ic-b{color:rgba(96,165,250,0.75)}
+
+  .note{text-align:center;font-size:11px;color:var(--muted);padding:16px 20px 8px}
+
+  /* Add asset sheet */
+  .type-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px}
+  .type-btn{background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:10px;text-align:center;cursor:pointer;font-size:13px;color:var(--muted);font-family:'DM Sans',sans-serif}
+  .type-btn.sel{border-color:var(--blue);color:var(--blue);background:var(--blue-dim)}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-label">投资组合总览</div>
+  <div class="header-total" id="h-total">R$ 0</div>
+  <div class="header-sub">更新于 <span id="h-date">—</span></div>
+</div>
+
+<div class="sum-grid">
+  <div class="sum-card"><div class="sum-label">权益类 BDR</div><div class="sum-value b" id="s-eq">R$ 0</div><div class="sum-sub" id="s-eq-pct">—</div></div>
+  <div class="sum-card"><div class="sum-label">固收 / 现金</div><div class="sum-value g" id="s-fi">R$ 0</div><div class="sum-sub" id="s-fi-pct">—</div></div>
+  <div class="sum-card"><div class="sum-label">多市场基金</div><div class="sum-value p" id="s-fu">R$ 0</div><div class="sum-sub" id="s-fu-pct">—</div></div>
+  <div class="sum-card"><div class="sum-label">持仓数量</div><div class="sum-value" id="s-count">0</div><div class="sum-sub">个资产</div></div>
+</div>
+
+<div class="tabs">
+  <button class="tab active" onclick="showTab('holdings',this)">持仓</button>
+  <button class="tab" onclick="showTab('allocation',this)">分布</button>
+  <button class="tab" onclick="showTab('rebalance',this)">再平衡</button>
+  <button class="tab" onclick="showTab('insights',this)">诊断</button>
+</div>
+
+<div id="holdings" class="sec visible">
+  <div id="holdings-list"></div>
+  <div class="note">点击任意持仓可编辑 · 点击 + 添加新资产</div>
+</div>
+
+<div id="allocation" class="sec">
+  <div class="grp">大类资产</div>
+  <div class="donut-card">
+    <div class="donut-wrap">
+      <svg id="donut-svg" width="100" height="100" viewBox="0 0 100 100">
+        <circle cx="50" cy="50" r="36" fill="none" stroke="#1e2127" stroke-width="16"/>
+      </svg>
+      <div class="legend" id="legend-list"></div>
+    </div>
+  </div>
+  <div class="grp">流动性分层</div>
+  <div id="liq-list"></div>
+</div>
+
+<div id="rebalance" class="sec">
+  <div class="grp">设定目标配置</div>
+  <div class="sl-card">
+    <div class="sl-row"><span class="sl-lbl">固收 / 现金</span><input type="range" class="sl-in" min="0" max="100" step="1" value="50" id="s1" oninput="calcRebal()"><span class="sl-v" id="v1">50%</span></div>
+    <div class="sl-row"><span class="sl-lbl">权益 BDR</span><input type="range" class="sl-in" min="0" max="100" step="1" value="40" id="s2" oninput="calcRebal()"><span class="sl-v" id="v2">40%</span></div>
+    <div class="sl-row"><span class="sl-lbl">多市场基金</span><input type="range" class="sl-in" min="0" max="100" step="1" value="10" id="s3" oninput="calcRebal()"><span class="sl-v" id="v3">10%</span></div>
+    <div class="rebal-res">
+      <div class="r-row"><span class="r-lbl">固收目标</span><span id="r1" class="g">—</span></div>
+      <div class="r-row"><span class="r-lbl">权益目标</span><span id="r2" class="b">—</span></div>
+      <div class="r-row"><span class="r-lbl">基金目标</span><span id="r3" class="p">—</span></div>
+      <div class="r-note" id="r-note">调整滑块设定目标</div>
+    </div>
+  </div>
+  <div class="grp">每月定投模拟</div>
+  <div class="sl-card">
+    <div class="sl-row"><span class="sl-lbl">月投入</span><input type="range" class="sl-in" min="500" max="10000" step="500" value="4500" id="sm" oninput="calcMonthly()"><span class="sl-v" id="vm">R$4.5k</span></div>
+    <div class="rebal-res">
+      <div class="r-row"><span class="r-lbl">1年后总资产</span><span id="m1" class="g">—</span></div>
+      <div class="r-row"><span class="r-lbl">3年后总资产</span><span id="m3" class="b">—</span></div>
+      <div class="r-note">假设年化8%复合收益 · 仅供参考</div>
+    </div>
+  </div>
+</div>
+
+<div id="insights" class="sec">
+  <div class="grp">组合诊断</div>
+  <div id="insights-list"></div>
+  <div class="note">数据基于你的实际持仓自动生成</div>
+</div>
+
+<!-- Edit sheet -->
+<div class="edit-overlay" id="edit-overlay" onclick="overlayClick(event)">
+  <div class="edit-sheet">
+    <div class="edit-title" id="edit-title">编辑持仓</div>
+    <div class="edit-sub" id="edit-sub">修改后点保存</div>
+    <div class="edit-field"><div class="edit-label">资产名称</div><input class="edit-input" id="ei-name" placeholder="例：BCPX39 · 铜矿ETF"></div>
+    <div class="edit-field"><div class="edit-label">描述（可选）</div><input class="edit-input" id="ei-desc" placeholder="例：331股 · 均价 R$43.64"></div>
+    <div class="edit-field"><div class="edit-label">当前市值 (R$)</div><input class="edit-input" id="ei-val" type="number" inputmode="decimal" placeholder="14484.56"></div>
+    <div class="edit-field">
+      <div class="edit-label">资产类型</div>
+      <div class="type-grid">
+        <button class="type-btn sel" data-type="equity" onclick="selType(this)">权益 BDR</button>
+        <button class="type-btn" data-type="fixed" onclick="selType(this)">固收 / 现金</button>
+        <button class="type-btn" data-type="fund" onclick="selType(this)">多市场基金</button>
+        <button class="type-btn" data-type="other" onclick="selType(this)">其他</button>
+      </div>
+    </div>
+    <div class="edit-btns">
+      <button class="btn-cancel" onclick="closeEdit()">取消</button>
+      <button class="btn-del" id="btn-del" onclick="deleteAsset()">删除</button>
+      <button class="btn-save" onclick="saveAsset()">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- FAB -->
+<button class="fab" id="fab" onclick="openAdd()">＋</button>
+
+<nav class="bnav">
+  <div class="ni active" onclick="showTab('holdings',this);setNav(this)"><div class="ni-icon">◫</div><div class="ni-label">持仓</div></div>
+  <div class="ni" onclick="showTab('allocation',this);setNav(this)"><div class="ni-icon">◎</div><div class="ni-label">分布</div></div>
+  <div class="ni" onclick="showTab('rebalance',this);setNav(this)"><div class="ni-icon">⇄</div><div class="ni-label">再平衡</div></div>
+  <div class="ni" onclick="showTab('insights',this);setNav(this)"><div class="ni-icon">↗</div><div class="ni-label">诊断</div></div>
+</nav>
+
+<script>
+// ── Default data ──────────────────────────────────────────
+const DEFAULT = [
+  {id:1,name:'BCPX39 · 铜矿ETF',desc:'331股 · 均价 R$43.64 · 现价 R$43.76',val:14484.56,type:'equity',icon:'Cu',iconClass:'ic-b'},
+  {id:2,name:'ORCL34 · Oracle',desc:'9股 · 均价 R$123.03 · 现价 R$146.76',val:1320.84,type:'equity',icon:'OR',iconClass:'ic-b'},
+  {id:3,name:'Nu Limite Garantido',desc:'信用卡担保 · RDB 活期',val:20403.25,type:'fixed',icon:'Nu',iconClass:'ic-g'},
+  {id:4,name:'Caixinha Turbo',desc:'115% CDI · 活期 · 已满额',val:5533.02,type:'fixed',icon:'Tu',iconClass:'ic-g'},
+  {id:5,name:'CDB Nubank',desc:'100% CDI · 活期',val:2906.43,type:'fixed',icon:'Nu',iconClass:'ic-g'},
+  {id:6,name:'CDB PicPay Bank',desc:'14.93%/年 · 到期 2027/03/18',val:4046.65,type:'fixed',icon:'PP',iconClass:'ic-a'},
+  {id:7,name:'CDB Banco Rendimento',desc:'14.12%/年 · 到期 2027/03/29',val:4031.57,type:'fixed',icon:'BR',iconClass:'ic-a'},
+  {id:8,name:'Tesouro Selic 2031',desc:'Selic 后置 · 到期 2031/03/01',val:2812.30,type:'fixed',icon:'TD',iconClass:'ic-a'},
+  {id:9,name:'ACE Capital Multicenários',desc:'多市场 · 中等风险 · 423% CDI',val:4102.62,type:'fund',icon:'AC',iconClass:'ic-p'},
+];
+
+// ── Storage ───────────────────────────────────────────────
+function load() {
+  try {
+    const d = localStorage.getItem('pf_assets');
+    return d ? JSON.parse(d) : JSON.parse(JSON.stringify(DEFAULT));
+  } catch(e) { return JSON.parse(JSON.stringify(DEFAULT)); }
+}
+function save(assets) {
+  localStorage.setItem('pf_assets', JSON.stringify(assets));
+  localStorage.setItem('pf_updated', new Date().toLocaleDateString('zh-CN'));
+}
+
+let assets = load();
+let editId = null;
+let currentType = 'equity';
+
+// ── Helpers ───────────────────────────────────────────────
+function fmt(v) { return 'R$ ' + v.toLocaleString('pt-BR', {minimumFractionDigits:2,maximumFractionDigits:2}); }
+function fmtK(v) { return v >= 1000 ? 'R$' + (v/1000).toFixed(1) + 'k' : 'R$' + Math.round(v); }
+function total() { return assets.reduce((s,a)=>s+a.val,0); }
+function byType(t) { return assets.filter(a=>a.type===t).reduce((s,a)=>s+a.val,0); }
+function pct(v) { const t=total(); return t>0?(v/t*100).toFixed(1)+'%':'0%'; }
+
+function iconClass(type) {
+  return type==='equity'?'ic-b':type==='fixed'?'ic-g':type==='fund'?'ic-p':'ic-a';
+}
+function iconColor(type) {
+  return type==='equity'?'var(--blue)':type==='fixed'?'var(--green)':type==='fund'?'var(--purple)':'var(--amber)';
+}
+function typeLabel(type) {
+  return type==='equity'?'权益 BDR':type==='fixed'?'固收 / 现金':type==='fund'?'多市场基金':'其他';
+}
+
+function badgeFor(a, tot) {
+  const p = tot > 0 ? a.val/tot*100 : 0;
+  if (a.type==='equity' && p > 15) return '<span class="badge bw">集中度 '+p.toFixed(0)+'%</span>';
+  if (a.name.includes('Turbo')) return '<span class="badge bg">最优活期</span>';
+  if (a.name.includes('Limite')) return '<span class="badge bw">建议降至R$10k</span>';
+  if (a.type==='fixed' && a.desc.includes('到期')) return '<span class="badge bl">锁定</span>';
+  if (a.type==='fixed') return '<span class="badge bg">活期</span>';
+  if (a.type==='fund') return '<span class="badge bb">基金</span>';
+  return '';
+}
+
+// ── Render ────────────────────────────────────────────────
+function render() {
+  const t = total();
+  const updated = localStorage.getItem('pf_updated') || '—';
+
+  // Header
+  document.getElementById('h-total').textContent = fmt(t);
+  document.getElementById('h-date').textContent = updated;
+
+  // Summary
+  const eq=byType('equity'), fi=byType('fixed'), fu=byType('fund');
+  document.getElementById('s-eq').textContent = fmt(eq);
+  document.getElementById('s-eq-pct').textContent = pct(eq) + ' 占比';
+  document.getElementById('s-fi').textContent = fmt(fi);
+  document.getElementById('s-fi-pct').textContent = pct(fi) + ' 占比';
+  document.getElementById('s-fu').textContent = fmt(fu);
+  document.getElementById('s-fu-pct').textContent = pct(fu) + ' 占比';
+  document.getElementById('s-count').textContent = assets.length;
+
+  // Holdings list grouped
+  const groups = [
+    {label:'权益类 · BDR', type:'equity'},
+    {label:'固定收益 / 现金', type:'fixed'},
+    {label:'多市场基金', type:'fund'},
+    {label:'其他', type:'other'},
+  ];
+  let html = '';
+  groups.forEach(g => {
+    const items = assets.filter(a=>a.type===g.type);
+    if (!items.length) return;
+    html += `<div class="grp">${g.label}</div>`;
+    items.forEach(a => {
+      const p = t>0?(a.val/t*100).toFixed(1):0;
+      html += `<div class="asset" onclick="openEdit(${a.id})">
+        <div class="a-icon ${iconClass(a.type)}">${(a.icon||a.name.slice(0,2).toUpperCase())}</div>
+        <div class="a-info">
+          <div class="a-name">${a.name}</div>
+          <div class="a-desc">${a.desc||''}</div>
+          ${badgeFor(a,t)}
+        </div>
+        <div class="a-right">
+          <div class="a-val" style="color:${iconColor(a.type)}">${fmt(a.val)}</div>
+          <div class="a-pct">${p}% 仓位</div>
+        </div>
+      </div>`;
+    });
+  });
+  document.getElementById('holdings-list').innerHTML = html;
+
+  // Allocation donut
+  renderDonut(eq, fi, fu, t);
+
+  // Liquidity
+  const liquid = assets.filter(a=>a.type==='fixed'&&!a.desc.includes('到期')&&!a.desc.includes('2031')).reduce((s,a)=>s+a.val,0);
+  const locked = assets.filter(a=>a.desc.includes('到期')).reduce((s,a)=>s+a.val,0);
+  const longterm = assets.filter(a=>a.type==='equity'||a.desc.includes('2031')||a.type==='fund').reduce((s,a)=>s+a.val,0);
+  document.getElementById('liq-list').innerHTML = `
+    <div class="liq"><div><div class="liq-l g">随时可取</div><div class="liq-s">活期固收合计</div></div><div class="liq-r"><div class="liq-v g">${fmt(liquid)}</div><div class="liq-p">${pct(liquid)}</div></div></div>
+    <div class="liq"><div><div class="liq-l a">锁定期内</div><div class="liq-s">含到期日的CDB</div></div><div class="liq-r"><div class="liq-v a">${fmt(locked)}</div><div class="liq-p">${pct(locked)}</div></div></div>
+    <div class="liq"><div><div class="liq-l b">长期 / 权益</div><div class="liq-s">BDR + 国债2031 + 基金</div></div><div class="liq-r"><div class="liq-v b">${fmt(longterm)}</div><div class="liq-p">${pct(longterm)}</div></div></div>
+  `;
+
+  // Insights
+  renderInsights(eq, fi, fu, t);
+
+  // Rebalance & monthly
+  calcRebal();
+  calcMonthly();
+}
+
+function renderDonut(eq, fi, fu, t) {
+  const circ = 2 * Math.PI * 36;
+  const colors = ['#34d399','#60a5fa','#a78bfa'];
+  const vals = [fi, eq, fu];
+  const labels = ['固收 / 现金','权益 BDR','多市场基金'];
+  let offset = 0;
+  let arcs = '';
+  vals.forEach((v,i) => {
+    const frac = t > 0 ? v/t : 0;
+    const dash = frac * circ;
+    const gap = circ - dash;
+    arcs += `<circle cx="50" cy="50" r="36" fill="none" stroke="${colors[i]}" stroke-width="16"
+      stroke-dasharray="${dash.toFixed(2)} ${gap.toFixed(2)}"
+      stroke-dashoffset="${(-offset).toFixed(2)}"
+      transform="rotate(-90 50 50)"/>`;
+    offset += dash;
+  });
+  document.getElementById('donut-svg').innerHTML = `
+    <circle cx="50" cy="50" r="36" fill="none" stroke="#1e2127" stroke-width="16"/>
+    ${arcs}
+    <text x="50" y="47" text-anchor="middle" font-size="9" fill="#6b7280" font-family="DM Sans">总资产</text>
+    <text x="50" y="59" text-anchor="middle" font-size="8" fill="#f0f0ee" font-family="DM Mono">${fmtK(t)}</text>`;
+
+  let legHtml = '';
+  vals.forEach((v,i) => {
+    legHtml += `<div class="leg"><span class="leg-dot" style="background:${colors[i]}"></span><span class="leg-name">${labels[i]}</span><span class="leg-val">${fmtK(v)}</span><span class="leg-pct">${t>0?(v/t*100).toFixed(0)+'%':'0%'}</span></div>`;
+  });
+  document.getElementById('legend-list').innerHTML = legHtml;
+}
+
+function renderInsights(eq, fi, fu, t) {
+  let html = '';
+  // Concentration check
+  assets.forEach(a => {
+    const p = t>0?a.val/t*100:0;
+    if (a.type==='equity' && p > 15) {
+      html += `<div class="ic ic-warn"><div class="ic-t">⚠ ${a.name} 集中度偏高</div><div class="ic-b">${a.name} 占总资产 ${p.toFixed(1)}%，单一资产建议控制在 15% 以内。</div></div>`;
+    }
+  });
+  // Fixed income ratio
+  const fiPct = t>0?fi/t*100:0;
+  if (fiPct > 60) {
+    html += `<div class="ic ic-warn"><div class="ic-t">⚠ 固收占比偏高 (${fiPct.toFixed(0)}%)</div><div class="ic-b">组合偏保守，巴西高利率环境下短期合理，但长期增长潜力受限。可考虑逐步提升权益比例。</div></div>`;
+  }
+  // Equity diversity
+  const eqAssets = assets.filter(a=>a.type==='equity');
+  if (eqAssets.length < 3) {
+    html += `<div class="ic ic-warn"><div class="ic-t">⚠ 权益资产过于集中</div><div class="ic-b">目前仅有 ${eqAssets.length} 只权益资产，且集中在美国科技/大宗商品板块，缺乏真正分散。建议增加不相关资产类别。</div></div>`;
+  }
+  // Good: high yield CDB
+  const cdbHigh = assets.filter(a=>a.desc&&a.desc.includes('14'));
+  if (cdbHigh.length > 0) {
+    html += `<div class="ic ic-good"><div class="ic-t">✓ 锁定高息CDB</div><div class="ic-b">持有 14%+ 年化的预定收益CDB，在当前利率环境下是优质选择，建议持有至到期。</div></div>`;
+  }
+  // Nu Limite
+  const limite = assets.find(a=>a.name.includes('Limite'));
+  if (limite && limite.val > 12000) {
+    html += `<div class="ic ic-warn"><div class="ic-t">⚠ Nu Limite 占用资金过多</div><div class="ic-b">R$${(limite.val/1000).toFixed(0)}k 作为信用卡担保超出实际所需，建议降至 R$8,000–10,000，释放资金用于投资。</div></div>`;
+  }
+  // Overall health
+  if (t > 0) {
+    html += `<div class="ic ic-info"><div class="ic-t">组合概况</div><div class="ic-b">总资产 ${fmt(t)}，固收 ${fiPct.toFixed(0)}% / 权益 ${(eq/t*100).toFixed(0)}% / 基金 ${(fu/t*100).toFixed(0)}%。每月定投 R$4,500 的情况下，3年后预计达到 R${fmtK(t*1.08**3)}（假设年化8%）。</div></div>`;
+  }
+  if (!html) html = '<div class="ic"><div class="ic-t" style="color:var(--green)">✓ 组合状态良好</div><div class="ic-b">暂无重大风险提示，继续保持。</div></div>';
+  document.getElementById('insights-list').innerHTML = html;
+}
+
+// ── Edit ──────────────────────────────────────────────────
+function openEdit(id) {
+  const a = assets.find(x=>x.id===id);
+  if (!a) return;
+  editId = id;
+  document.getElementById('edit-title').textContent = '编辑持仓';
+  document.getElementById('edit-sub').textContent = a.name;
+  document.getElementById('ei-name').value = a.name;
+  document.getElementById('ei-desc').value = a.desc||'';
+  document.getElementById('ei-val').value = a.val;
+  currentType = a.type||'equity';
+  document.getElementById('btn-del').style.display = 'block';
+  updateTypeUI();
+  document.getElementById('edit-overlay').classList.add('open');
+}
+
+function openAdd() {
+  editId = null;
+  document.getElementById('edit-title').textContent = '添加资产';
+  document.getElementById('edit-sub').textContent = '填入新持仓信息';
+  document.getElementById('ei-name').value = '';
+  document.getElementById('ei-desc').value = '';
+  document.getElementById('ei-val').value = '';
+  currentType = 'equity';
+  document.getElementById('btn-del').style.display = 'none';
+  updateTypeUI();
+  document.getElementById('edit-overlay').classList.add('open');
+  setTimeout(()=>document.getElementById('ei-name').focus(), 100);
+}
+
+function closeEdit() {
+  document.getElementById('edit-overlay').classList.remove('open');
+  editId = null;
+}
+
+function overlayClick(e) {
+  if (e.target === document.getElementById('edit-overlay')) closeEdit();
+}
+
+function selType(btn) {
+  currentType = btn.dataset.type;
+  updateTypeUI();
+}
+
+function updateTypeUI() {
+  document.querySelectorAll('.type-btn').forEach(b => {
+    b.classList.toggle('sel', b.dataset.type === currentType);
+  });
+}
+
+function saveAsset() {
+  const name = document.getElementById('ei-name').value.trim();
+  const desc = document.getElementById('ei-desc').value.trim();
+  const val = parseFloat(document.getElementById('ei-val').value);
+  if (!name || isNaN(val) || val < 0) {
+    alert('请填写名称和有效金额');
+    return;
+  }
+  if (editId !== null) {
+    const a = assets.find(x=>x.id===editId);
+    if (a) { a.name=name; a.desc=desc; a.val=val; a.type=currentType; a.icon=name.slice(0,2).toUpperCase(); a.iconClass=iconClass(currentType); }
+  } else {
+    const newId = assets.length ? Math.max(...assets.map(x=>x.id))+1 : 1;
+    assets.push({id:newId,name,desc,val,type:currentType,icon:name.slice(0,2).toUpperCase(),iconClass:iconClass(currentType)});
+  }
+  save(assets);
+  closeEdit();
+  render();
+}
+
+function deleteAsset() {
+  if (editId === null) return;
+  if (!confirm('确定删除这个持仓？')) return;
+  assets = assets.filter(x=>x.id!==editId);
+  save(assets);
+  closeEdit();
+  render();
+}
+
+// ── Tabs & Nav ────────────────────────────────────────────
+function showTab(id, btn) {
+  document.querySelectorAll('.sec').forEach(s=>s.classList.remove('visible'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById(id).classList.add('visible');
+  if (btn && btn.classList.contains('tab')) btn.classList.add('active');
+}
+
+function setNav(el) {
+  document.querySelectorAll('.ni').forEach(n=>n.classList.remove('active'));
+  el.classList.add('active');
+}
+
+// ── Rebalance ─────────────────────────────────────────────
+function calcRebal() {
+  const t = total();
+  const v1=+document.getElementById('s1').value;
+  const v2=+document.getElementById('s2').value;
+  const v3=+document.getElementById('s3').value;
+  document.getElementById('v1').textContent=v1+'%';
+  document.getElementById('v2').textContent=v2+'%';
+  document.getElementById('v3').textContent=v3+'%';
+  const sum=v1+v2+v3;
+  const fi=byType('fixed'), eq=byType('equity'), fu=byType('fund');
+  function diff(target, cur) {
+    const d = Math.round(t*target/100)-Math.round(cur);
+    return (d>=0?'+':'-')+' R$ '+Math.abs(d).toLocaleString('pt-BR');
+  }
+  const r1=document.getElementById('r1');
+  const r2=document.getElementById('r2');
+  const r3=document.getElementById('r3');
+  const d1=Math.round(t*v1/100)-Math.round(fi);
+  const d2=Math.round(t*v2/100)-Math.round(eq);
+  const d3=Math.round(t*v3/100)-Math.round(fu);
+  r1.textContent=diff(v1,fi); r1.style.color=d1>=0?'var(--green)':'var(--red)';
+  r2.textContent=diff(v2,eq); r2.style.color=d2>=0?'var(--green)':'var(--red)';
+  r3.textContent=diff(v3,fu); r3.style.color=d3>=0?'var(--green)':'var(--red)';
+  const note=document.getElementById('r-note');
+  note.textContent = sum===100 ? '合计 100% · 组合平衡' : '合计 '+sum+'% · 请调整至 100%';
+  note.style.color = sum===100 ? 'var(--green)' : 'var(--amber)';
+}
+
+function calcMonthly() {
+  const t=total();
+  const m=+document.getElementById('sm').value;
+  document.getElementById('vm').textContent='R$'+(m/1000).toFixed(1)+'k';
+  const r=0.08;
+  let t1=t; for(let i=0;i<12;i++) t1=t1*(1+r/12)+m;
+  let t3=t; for(let i=0;i<36;i++) t3=t3*(1+r/12)+m;
+  document.getElementById('m1').textContent='R$ '+Math.round(t1).toLocaleString('pt-BR');
+  document.getElementById('m3').textContent='R$ '+Math.round(t3).toLocaleString('pt-BR');
+}
+
+// ── Init ──────────────────────────────────────────────────
+if (!localStorage.getItem('pf_updated')) {
+  localStorage.setItem('pf_updated', new Date().toLocaleDateString('zh-CN'));
+}
+render();
+</script>
+</body>
+</html>
